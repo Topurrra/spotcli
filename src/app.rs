@@ -32,8 +32,11 @@ pub(crate) const COVER_CELLS: (u16, u16) = (12, 6);
 /// How long a transient status message stays on screen.
 pub const STATUS_TTL: Duration = Duration::from_secs(4);
 
-/// How many liked tracks are loaded.
+/// How many tracks of an album or artist are loaded.
 const LIBRARY_LIMIT: u32 = 200;
+/// How many tracks of a playlist or Liked Songs are loaded. Spotify caps a
+/// playlist at 10,000 tracks, so this shows any playlist in full.
+const TRACK_LIST_LIMIT: u32 = 10_000;
 /// How many search results are fetched (per page).
 const SEARCH_LIMIT: u32 = 30;
 /// How many artists, albums and playlists each are requested.
@@ -639,20 +642,20 @@ impl App {
             async move {
                 let tracks = match (key.as_str(), local.as_ref()) {
                     (LIKED_KEY, _) => client
-                        .saved_tracks(LIBRARY_LIMIT)
+                        .saved_tracks(TRACK_LIST_LIMIT)
                         .await
                         .map_err(anyhow::Error::from),
                     (k, _) if k.starts_with("album:") || k.starts_with("artist:") => {
                         catalog_tracks(&client, local.as_ref(), k).await
                     }
                     (_, Some(local)) => {
-                        crate::library::playlist_tracks(&local.session(), &key, LIBRARY_LIMIT as usize).await
+                        crate::library::playlist_tracks(&local.session(), &key, TRACK_LIST_LIMIT as usize).await
                     }
                     // Without the streaming session the Web API serves
                     // playlist contents only when the app has extended
                     // quota; otherwise Spotify answers 403 Forbidden.
                     (_, None) => client
-                        .playlist_tracks(&key, LIBRARY_LIMIT)
+                        .playlist_tracks(&key, TRACK_LIST_LIMIT)
                         .await
                         .map_err(anyhow::Error::from),
                 };

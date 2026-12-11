@@ -7,6 +7,9 @@ use clap::{Parser, Subcommand};
 
 use spotcli::{config_dir, App, Client, TokenStore};
 
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[derive(Parser)]
 #[command(
     name = "spotcli",
